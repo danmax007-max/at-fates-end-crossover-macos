@@ -3,16 +3,17 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./fix-bottle.sh <BOTTLE_NAME> [--no-dxmt]
+Usage: ./fix-bottle.sh <BOTTLE_NAME> [--keep-graphics]
 
-Fixes "At Fate's End Demo" boot-screen freeze in a CrossOver bottle on macOS:
+Fixes "At Fate's End Demo" boot-screen freeze and Steam launch crash in a CrossOver bottle on macOS:
   1. Pre-creates missing 0-byte placeholder .sav files to work around Unity 6 Mono's
      GetLastWin32Error() IOException on Wine/CrossOver.
-  2. Configures the bottle's graphics backend to DXMT in cxbottle.conf (unless --no-dxmt is passed).
+  2. Configures the bottle's graphics backend to D3DMetal in cxbottle.conf (unless --keep-graphics is passed),
+     avoiding the DXMT ID3D11Fence / Steam Overlay crash during LoadPersistent.
 
 Options:
-  --no-dxmt   Skip updating CX_GRAPHICS_BACKEND in cxbottle.conf.
-  -h, --help  Show this help message.
+  --keep-graphics  Skip updating CX_GRAPHICS_BACKEND in cxbottle.conf.
+  -h, --help       Show this help message.
 EOF
 }
 
@@ -24,11 +25,11 @@ fi
 BOTTLE_NAME="$1"
 shift
 
-SET_DXMT=1
+SET_D3DMETAL=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --no-dxmt)
-      SET_DXMT=0
+    --keep-graphics)
+      SET_D3DMETAL=0
       shift
       ;;
     -h|--help)
@@ -75,10 +76,10 @@ for f in "${PLACEHOLDERS[@]}"; do
   fi
 done
 
-if [[ "$SET_DXMT" -eq 1 ]]; then
+if [[ "$SET_D3DMETAL" -eq 1 ]]; then
   CONF="$BOTTLE_DIR/cxbottle.conf"
   if [[ ! -f "$CONF" ]]; then
-    echo "Warning: cxbottle.conf not found at $CONF; skipping DXMT configuration." >&2
+    echo "Warning: cxbottle.conf not found at $CONF; skipping D3DMetal configuration." >&2
   else
     python3 - "$CONF" <<'PY'
 import re, sys
@@ -89,28 +90,28 @@ with open(path, "r", encoding="utf-8") as f:
 if re.search(r'^"CX_GRAPHICS_BACKEND"\s*=', text, flags=re.M):
     new_text = re.sub(
         r'^"CX_GRAPHICS_BACKEND"\s*=.*$',
-        '"CX_GRAPHICS_BACKEND" = "dxmt"',
+        '"CX_GRAPHICS_BACKEND" = "d3dmetal"',
         text,
         flags=re.M,
     )
 elif "[EnvironmentVariables]" in text:
     new_text = text.replace(
         "[EnvironmentVariables]",
-        '[EnvironmentVariables]\n"CX_GRAPHICS_BACKEND" = "dxmt"',
+        '[EnvironmentVariables]\n"CX_GRAPHICS_BACKEND" = "d3dmetal"',
         1,
     )
 else:
-    new_text = text.rstrip() + '\n\n[EnvironmentVariables]\n"CX_GRAPHICS_BACKEND" = "dxmt"\n'
+    new_text = text.rstrip() + '\n\n[EnvironmentVariables]\n"CX_GRAPHICS_BACKEND" = "d3dmetal"\n'
 
 if new_text != text:
     with open(path, "w", encoding="utf-8") as f:
         f.write(new_text)
-    print('Updated cxbottle.conf: "CX_GRAPHICS_BACKEND" = "dxmt"')
+    print('Updated cxbottle.conf: "CX_GRAPHICS_BACKEND" = "d3dmetal"')
 else:
-    print('cxbottle.conf already has "CX_GRAPHICS_BACKEND" = "dxmt"')
+    print('cxbottle.conf already has "CX_GRAPHICS_BACKEND" = "d3dmetal"')
 PY
   fi
 fi
 
 echo ""
-echo "Done! If Steam is currently running in '$BOTTLE_NAME', restart Steam (or the bottle) so DXMT takes effect."
+echo "Done! If Steam is currently running in '$BOTTLE_NAME', restart Steam (or the bottle) so D3DMetal takes effect."

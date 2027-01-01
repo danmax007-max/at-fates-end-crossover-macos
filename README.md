@@ -33,6 +33,14 @@ INIT: Game startup sequence failed; the game will stay on the boot screen.
 
 ---
 
+## Important: Use D3DMetal (Not DXMT) with Steam
+
+**Do not use DXMT** when launching via Steam:
+- Under **DXMT**, Unity logs `GpuFence::Create(): Failed to create ID3D11Fence, error 0x80004005` and crashes during `LoadPersistent` / `LoadPauseScreen` seconds after Steam Overlay (`gameoverlayui64.exe`) attaches.
+- Under **D3DMetal** (or **Auto**, which selects D3DMetal), `ID3D11Fence` and Steam Overlay work cleanly, and subsequent launches warm up all 76 shaders (2,159 combinations) in `~0.11s`.
+
+---
+
 ## Quick Fix
 
 Run the included script, passing the name of your CrossOver bottle:
@@ -47,9 +55,9 @@ What the script does (only touches the specified bottle):
    - `SAVE_OPTIONS.sav` & `SAVE_OPTIONS_BACKUP.sav`
    - `USER_INFO.sav` & `USER_INFO_BACKUP.sav`
    - `SF_SAVE_GAME0.sav`, `SF_SAVE_GAME0_BACKUP.sav`, & `SF_SAVE_GAME_BACKUP0.sav`
-2. Sets `"CX_GRAPHICS_BACKEND" = "dxmt"` in `cxbottle.conf` (pass `--no-dxmt` to skip this step).
+2. Sets `"CX_GRAPHICS_BACKEND" = "d3dmetal"` in `cxbottle.conf` (pass `--keep-graphics` to skip this step).
 
-> **Note:** If Steam is already running inside the bottle when you run the script, quit and relaunch Steam (or restart the bottle) so Steam and the game pick up the **DXMT** graphics backend.
+> **Note:** If Steam is already running inside the bottle after changing the graphics backend, quit and relaunch Steam (or restart the bottle) so Steam and the game pick up **D3DMetal**.
 
 ---
 
@@ -65,25 +73,14 @@ What the script does (only touches the specified bottle):
    ```
    Because these files exist on disk, `GetFileAttributesExW` succeeds and never triggers Mono's broken `GetLastWin32Error()` path. The game gracefully treats the 0-byte files as a fresh state (`No resumable save → INITIAL`) and overwrites them normally once you play and adjust settings.
 
-2. In CrossOver, select your bottle and set **Graphics** to **DXMT** (instead of Auto/D3DMetal).
-
----
-
-## Graphics Backend Comparison (D3D11)
-
-| Metric | Auto (D3DMetal) | DXMT (Recommended) |
-| --- | --- | --- |
-| Reported Renderer | `AMD Compatibility Mode (ID=0x66af)` | `Apple M5 Max (ID=0x0)` |
-| Initial Shader Warmup (76 shaders / 2,159 combos) | `5.338s` | **`1.213s`** (~4.4x faster) |
-| Unsupported D3D11 API Warnings | `IDXGIResource::GetSharedHandle`, `D3D11 timestamp query` | **None** |
-| Startup RAM Footprint (RSS) | ~2.64 GB | **~2.04 GB** |
+2. In CrossOver, keep **Graphics** set to **D3DMetal** (or **Auto**).
 
 ---
 
 ## Recommended Bottle & Steam Settings
 
 - **Bottle Type:** Windows 10 (64-bit)
-- **Graphics:** **DXMT**
+- **Graphics:** **D3DMetal** (required for `ID3D11Fence` + Steam Overlay stability)
 - **MSync:** **On**
 - **DLSS:** **Off** (not applicable to this D3D11 game)
 - **High Resolution Mode (Retina / 4K):** **Optional / Safe to enable** on Apple Silicon for native 4K/Retina rendering (Off runs at `1920x1080`)
