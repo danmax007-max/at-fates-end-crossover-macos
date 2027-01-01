@@ -3,7 +3,7 @@
 Fix and optimal configuration for running **At Fate's End Demo** (Steam AppID `5321980`, Thunder Lotus) via Steam inside **CrossOver 26.3.0** on Apple Silicon macOS.
 
 ## Tested Environment
-- **Hardware:** Apple Silicon (tested on Apple M5 Max)
+- **Hardware:** Apple Silicon (tested on Apple M5 Max at 4K `3840x2160` with High Resolution Mode enabled)
 - **macOS:** macOS 27.3
 - **CrossOver:** 26.3.0 (`win10_64` bottle)
 - **Game Engine:** Unity 6 (`6000.3.27f2`, Mono / `MonoBleedingEdge`, x86-64, Direct3D 11)
@@ -51,10 +51,10 @@ chmod +x fix-bottle.sh
 ```
 
 What the script does (only touches the specified bottle):
-1. Creates 0-byte placeholder `.sav` files in `drive_c/users/crossover/AppData/LocalLow/Thunder Lotus/At Fate's End/` (only if they don't already exist — existing saves are never overwritten):
+1. Creates the 6 required 0-byte placeholder `.sav` files in `drive_c/users/crossover/AppData/LocalLow/Thunder Lotus/At Fate's End/` (only if they don't already exist — existing saves are never overwritten):
    - `SAVE_OPTIONS.sav` & `SAVE_OPTIONS_BACKUP.sav`
    - `USER_INFO.sav` & `USER_INFO_BACKUP.sav`
-   - `SF_SAVE_GAME0.sav`, `SF_SAVE_GAME0_BACKUP.sav`, & `SF_SAVE_GAME_BACKUP0.sav`
+   - `SF_SAVE_GAME0.sav` & `SF_SAVE_GAME_BACKUP0.sav`
 2. Sets `"CX_GRAPHICS_BACKEND" = "d3dmetal"` in `cxbottle.conf` (pass `--keep-graphics` to skip this step).
 
 > **Note:** If Steam is already running inside the bottle after changing the graphics backend, quit and relaunch Steam (or restart the bottle) so Steam and the game pick up **D3DMetal**.
@@ -67,7 +67,7 @@ What the script does (only touches the specified bottle):
    ```bash
    SAVE_DIR="$HOME/Library/Application Support/CrossOver/Bottles/<BOTTLE_NAME>/drive_c/users/crossover/AppData/LocalLow/Thunder Lotus/At Fate's End"
    mkdir -p "$SAVE_DIR"
-   for f in SAVE_OPTIONS.sav SAVE_OPTIONS_BACKUP.sav USER_INFO.sav USER_INFO_BACKUP.sav SF_SAVE_GAME0.sav SF_SAVE_GAME0_BACKUP.sav SF_SAVE_GAME_BACKUP0.sav; do
+   for f in SAVE_OPTIONS.sav SAVE_OPTIONS_BACKUP.sav USER_INFO.sav USER_INFO_BACKUP.sav SF_SAVE_GAME0.sav SF_SAVE_GAME_BACKUP0.sav; do
      [ -f "$SAVE_DIR/$f" ] || touch "$SAVE_DIR/$f"
    done
    ```
@@ -83,6 +83,7 @@ What the script does (only touches the specified bottle):
 - **Graphics:** **D3DMetal** (required for `ID3D11Fence` + Steam Overlay stability)
 - **MSync:** **On**
 - **DLSS:** **Off** (not applicable to this D3D11 game)
-- **High Resolution Mode (Retina / 4K):** **Optional / Safe to enable** on Apple Silicon for native 4K/Retina rendering (Off runs at `1920x1080`)
+- **High Resolution Mode (Retina / 4K):** **Verified working at 4K (`3840x2160`)** on Apple Silicon (Off runs at `1920x1080`)
+- **Saving & AutoSaves:** Verified across full gameplay sessions — `SAVE_OPTIONS.sav`, `USER_INFO.sav`, `SF_SAVE_GAME0.sav`, their `_BACKUP` counterparts, and `AutoSaves/*.sav` all save and reload cleanly.
 - **Steam Launch Options:** None required
 - **Controller Support:** Uses Rewired (`DirectInput` / `WindowsGamingInput`) alongside Steam's `SDL3` input layer. Keep **Steam Input enabled** (`Properties → Controller → Enable Steam Input`) for reliable DualSense, Xbox, and Switch Pro gamepad support.
